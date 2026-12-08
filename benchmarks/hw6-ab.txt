@@ -1,0 +1,234 @@
+DevHelp / HW6 / ApacheBench
+Temporary Alpine 3.23 on WSL 2, using loopback. nginx 1.28.3, Gunicorn 25.3.0, ApacheBench from Apache 2.4.71.
+5000 requests and 20 concurrent requests per case. 100 warm-up requests per case.
+All five cases serve byte-identical bodies. Requests are made without compression or keep-alive.
+
+1. Static file directly from nginx
+Command: ab -q -n 5000 -c 20 http://127.0.0.1/sample.html
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient).....done
+
+
+Server Software:        nginx/1.28.3
+Server Hostname:        127.0.0.1
+Server Port:            80
+
+Document Path:          /sample.html
+Document Length:        2324 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.488 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      13260000 bytes
+HTML transferred:       11620000 bytes
+Requests per second:    10246.72 [#/sec] (mean)
+Time per request:       1.952 [ms] (mean)
+Time per request:       0.098 [ms] (mean, across all concurrent requests)
+Transfer rate:          26537.41 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    1   0.2      1       2
+Processing:     0    1   0.3      1       2
+Waiting:        0    1   0.3      1       2
+Total:          1    2   0.4      2       3
+
+Percentage of the requests served within a certain time (ms)
+  50%      2
+  66%      2
+  75%      2
+  80%      2
+  90%      3
+  95%      3
+  98%      3
+  99%      3
+ 100%      3 (longest request)
+
+2. Static file directly from Gunicorn WSGI
+Command: ab -q -n 5000 -c 20 http://127.0.0.1:8081/sample.html
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient).....done
+
+
+Server Software:        gunicorn
+Server Hostname:        127.0.0.1
+Server Port:            8081
+
+Document Path:          /sample.html
+Document Length:        2324 bytes
+
+Concurrency Level:      20
+Time taken for tests:   1.011 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12395000 bytes
+HTML transferred:       11620000 bytes
+Requests per second:    4944.50 [#/sec] (mean)
+Time per request:       4.045 [ms] (mean)
+Time per request:       0.202 [ms] (mean, across all concurrent requests)
+Transfer rate:          11970.13 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.0      0       1
+Processing:     1    4   0.5      4       6
+Waiting:        0    4   0.4      4       5
+Total:          1    4   0.4      4       6
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      4
+  75%      4
+  80%      4
+  90%      5
+  95%      5
+  98%      5
+  99%      5
+ 100%      6 (longest request)
+
+3. Dynamic document directly from Gunicorn WSGI
+Command: ab -q -n 5000 -c 20 http://127.0.0.1:8081/benchmark/dynamic
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient).....done
+
+
+Server Software:        gunicorn
+Server Hostname:        127.0.0.1
+Server Port:            8081
+
+Document Path:          /benchmark/dynamic
+Document Length:        2324 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.953 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12395000 bytes
+HTML transferred:       11620000 bytes
+Requests per second:    5245.02 [#/sec] (mean)
+Time per request:       3.813 [ms] (mean)
+Time per request:       0.191 [ms] (mean, across all concurrent requests)
+Transfer rate:          12697.66 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.0      0       1
+Processing:     1    4   0.5      3       6
+Waiting:        0    4   0.5      3       6
+Total:          1    4   0.5      4       6
+WARNING: The median and mean for the processing time are not within a normal deviation
+        These results are probably not that reliable.
+WARNING: The median and mean for the waiting time are not within a normal deviation
+        These results are probably not that reliable.
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      4
+  75%      4
+  80%      4
+  90%      4
+  95%      5
+  98%      5
+  99%      5
+ 100%      6 (longest request)
+
+4. Dynamic document through nginx without proxy cache
+Command: ab -q -n 5000 -c 20 http://127.0.0.1/benchmark/dynamic
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient).....done
+
+
+Server Software:        nginx/1.28.3
+Server Hostname:        127.0.0.1
+Server Port:            80
+
+Document Path:          /benchmark/dynamic
+Document Length:        2324 bytes
+
+Concurrency Level:      20
+Time taken for tests:   1.064 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12530000 bytes
+HTML transferred:       11620000 bytes
+Requests per second:    4700.38 [#/sec] (mean)
+Time per request:       4.255 [ms] (mean)
+Time per request:       0.213 [ms] (mean, across all concurrent requests)
+Transfer rate:          11503.09 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       1
+Processing:     1    4   0.6      4       8
+Waiting:        1    4   0.6      4       8
+Total:          2    4   0.6      4       8
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      4
+  75%      5
+  80%      5
+  90%      5
+  95%      5
+  98%      6
+  99%      6
+ 100%      8 (longest request)
+
+5. Dynamic document through nginx with warmed proxy cache
+Command: ab -q -n 5000 -c 20 http://127.0.0.1/benchmark/cached
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient).....done
+
+
+Server Software:        nginx/1.28.3
+Server Hostname:        127.0.0.1
+Server Port:            80
+
+Document Path:          /benchmark/cached
+Document Length:        2324 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.442 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12635000 bytes
+HTML transferred:       11620000 bytes
+Requests per second:    11324.41 [#/sec] (mean)
+Time per request:       1.766 [ms] (mean)
+Time per request:       0.088 [ms] (mean, across all concurrent requests)
+Transfer rate:          27946.08 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    1   0.1      1       2
+Processing:     0    1   0.2      1       2
+Waiting:        0    1   0.2      1       2
+Total:          1    2   0.2      2       3
+
+Percentage of the requests served within a certain time (ms)
+  50%      2
+  66%      2
+  75%      2
+  80%      2
+  90%      2
+  95%      2
+  98%      2
+  99%      2
+ 100%      3 (longest request)
+

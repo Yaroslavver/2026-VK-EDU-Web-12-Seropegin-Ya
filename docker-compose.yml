@@ -12,8 +12,6 @@ x-django: &django
 services:
   web:
     <<: *django
-    ports:
-      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -22,7 +20,10 @@ services:
     command:
       - sh
       - -c
-      - python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000
+      - >-
+        python manage.py migrate --noinput &&
+        python manage.py collectstatic --noinput &&
+        exec gunicorn -c gunicorn.conf.py application.wsgi:application
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
       interval: 5s
@@ -31,6 +32,40 @@ services:
     volumes:
       - .:/app
       - media:/app/media
+      - static_data:/app/static
+
+  wsgi:
+    build: .
+    command: ["gunicorn", "-c", "gunicorn.conf.py", "--bind", "0.0.0.0:8081", "wsgi_demo:application"]
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8081), 2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:8000:80"
+    depends_on:
+      web:
+        condition: service_healthy
+        restart: true
+      wsgi:
+        condition: service_healthy
+        restart: true
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_data:/var/www/static:ro
+      - media:/var/www/uploads:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/sample.html"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   db:
     image: postgres:17
@@ -75,6 +110,7 @@ services:
     <<: *django
     command: ["celery", "-A", "application", "beat", "--loglevel=INFO", "--pidfile="]
     user: "65534:65534"
+    restart: on-failure
     depends_on:
       worker:
         condition: service_healthy
@@ -99,3 +135,4 @@ volumes:
   db_data:
   media:
   redis_data:
+  static_data:
