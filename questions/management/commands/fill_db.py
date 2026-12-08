@@ -74,7 +74,7 @@ class Command(BaseCommand):
             )
             self.stdout.write(f'Добавлено вопросов: {question_count}')
             self.create_answers(fake, questions, user_ids, now, answer_count, answer_vote_count)
-            refresh_sidebar()
+            transaction.on_commit(refresh_sidebar, robust=True)
 
         self.stdout.write(self.style.SUCCESS(
             f'Добавлено: {ratio} пользователей и профилей, {ratio} тегов, '

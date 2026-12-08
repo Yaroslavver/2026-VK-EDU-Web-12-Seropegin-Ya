@@ -1,0 +1,14 @@
+{% extends "questions/layout.html" %}
+
+{% block title %}Поиск вопросов{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Поиск вопросов</h1>
+{% if page.object_list %}
+  {% include "questions/includes/question_list.html" %}
+{% elif query %}
+  <p class="text-body-secondary">По запросу «{{ query }}» ничего не найдено.</p>
+{% else %}
+  <p class="text-body-secondary">Введи заголовок или слова из текста вопроса.</p>
+{% endif %}
+{% endblock %}

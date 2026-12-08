@@ -1,15 +1,23 @@
+x-django: &django
+  build: .
+  env_file: .env.docker
+  environment:
+    DB_HOST: db
+    DB_PORT: "5432"
+    REDIS_HOST: redis
+    EMAIL_HOST: maildev
+    CENTRIFUGO_API_URL: http://centrifugo:9000/api/publish
+    RUNNING_IN_DOCKER: "True"
+
 services:
   web:
-    build: .
+    <<: *django
     ports:
       - "127.0.0.1:8000:8000"
-    env_file: .env.docker
-    environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-      RUNNING_IN_DOCKER: "True"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     command:
       - sh
@@ -35,6 +43,59 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis_data:/data
+
+  worker:
+    <<: *django
+    command: ["celery", "-A", "application", "worker", "--loglevel=INFO", "--concurrency=2"]
+    user: "65534:65534"
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A application inspect ping --timeout 3 --destination celery@$${HOSTNAME} | grep -q pong"]
+      interval: 10s
+      timeout: 7s
+      retries: 5
+    depends_on:
+      web:
+        condition: service_healthy
+      centrifugo:
+        condition: service_started
+      maildev:
+        condition: service_started
+
+  beat:
+    <<: *django
+    command: ["celery", "-A", "application", "beat", "--loglevel=INFO", "--pidfile="]
+    user: "65534:65534"
+    depends_on:
+      worker:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  centrifugo:
+    image: centrifugo/centrifugo:v6.9.7
+    command: ["centrifugo", "-c", "/centrifugo/config.json"]
+    env_file: .env.docker
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ./centrifugo.json:/centrifugo/config.json:ro
+
+  maildev:
+    image: maildev/maildev:2.2.1
+    ports:
+      - "127.0.0.1:1080:1080"
+
 volumes:
   db_data:
   media:
+  redis_data:

@@ -1,6 +1,7 @@
 from io import StringIO
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
@@ -37,7 +38,9 @@ class QuestionPagesTests(TestCase):
         links = Question.tags.through
         links.objects.bulk_create([links(question_id=item.pk, tag_id=self.tag.pk) for item in questions])
 
-        with self.assertNumQueries(4):  # COUNT, вопросы с авторами, теги и снимок боковой колонки.
+        cache.clear()
+        self.client.get('/')  # Прогреваем кэш боковой колонки.
+        with self.assertNumQueries(3):  # COUNT, вопросы с авторами, теги.
             first_page = self.client.get('/').context['page']
             self.assertEqual(len(first_page), 20)
         self.assertEqual(len(self.client.get('/?page=9999').context['page']), 3)
