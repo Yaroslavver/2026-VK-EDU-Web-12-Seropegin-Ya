@@ -82,6 +82,11 @@ class HomeworkFiveTests(TestCase):
         self.assertEqual(mail.outbox[0].to, [self.owner.email])
         self.assertIn(f'http://devhelp.example{self.question.get_absolute_url()}', mail.outbox[0].body)
 
+    def test_author_does_not_get_an_email_for_their_own_answer(self):
+        answer = self.question.answers.create(author=self.owner, text='Дополнение автора')
+        email_question_author(answer.pk)
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_live_fragment_includes_new_answer_outside_ranked_page_without_duplicates(self):
         answers = Answer.objects.bulk_create([
             Answer(question=self.question, author=self.owner, text=f'Ранний ответ {index}')

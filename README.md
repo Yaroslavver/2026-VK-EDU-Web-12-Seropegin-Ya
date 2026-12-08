@@ -11,7 +11,7 @@ DevHelp — сервис вопросов и ответов для разраб�
 
 ## Запуск через Docker Compose
 
-При первом запуске нужно создать `.env.docker` из `.env.example`. Задайте свой `SECRET_KEY`, пароль PostgreSQL и два разных случайных значения для `CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY` и `CENTRIFUGO_HTTP_API_KEY`. Те же поля Centrifugo нужны при обновлении существующего `.env.docker` с ДЗ4.
+При первом запуске нужно создать `.env.docker` из `.env.example`. Задайте свой `SECRET_KEY`, пароль PostgreSQL и два разных случайных значения для `CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY` и `CENTRIFUGO_HTTP_API_KEY`. При обновлении существующего `.env.docker` добавьте из примера `SITE_URL` и `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS`.
 
 ```powershell
 docker compose up --build -d --wait
@@ -62,11 +62,11 @@ py -3.12 -m venv venv
 ## Проверка ДЗ5
 
 1. Создайте вопрос под аккаунтом с email. Откройте его в другом окне или во вкладке инкогнито. После публикации ответа он появится на первой странице без перезагрузки. На последующих страницах появится уведомление.
-2. Откройте MailDev на http://127.0.0.1:1080/. Письмо должно прийти автору вопроса и содержать ссылку на его страницу. MailDev принимает тестовые письма локально.
+2. Откройте MailDev на http://127.0.0.1:1080/. После ответа другого участника автору вопроса должно прийти письмо со ссылкой. Проверьте также ответ на собственный вопрос. Такой ответ появляется на странице, а в MailDev новых писем нет.
 3. Начните вводить слово из заголовка или текста вопроса в шапке. После паузы появятся подсказки. Enter откроет страницу со всеми совпадениями.
 4. Через `docker compose logs worker beat` можно увидеть запуск фоновых задач. Боковая колонка показывает 10 тегов за последние три месяца и 10 участников за последнюю неделю. Интервал обновления по умолчанию составляет пять минут.
 
-Centrifugo работает на `ws://127.0.0.1:8001/connection/websocket`. Браузер загружает [официальный Centrifuge JS SDK](https://github.com/centrifugal/centrifuge-js) версии 5.8.0 из статики проекта. При переносе на другой адрес обновите `SITE_URL`, `CENTRIFUGO_WS_URL` и `client.allowed_origins` в `centrifugo.json`.
+Centrifugo работает на `ws://127.0.0.1:8001/connection/websocket`. Браузер загружает [официальный Centrifuge JS SDK](https://github.com/centrifugal/centrifuge-js) версии 5.8.0 из статики проекта. При переносе задайте `SITE_URL` в `.env.docker`. Основной origin подставляется из этой переменной. Дополнительные origin можно указать через пробел в `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS`, включая схему и порт, без пути и завершающего слэша. Если изменился адрес WebSocket, обновите также `CENTRIFUGO_WS_URL`.
 
 Для запуска Django вне Compose нужны доступные Redis, Centrifugo и SMTP. Адреса и ключи указываются в `.env.local`. Celery worker и Beat можно оставить в Compose либо запускать в Linux или WSL командами `celery -A application worker` и `celery -A application beat`.
 
@@ -139,6 +139,7 @@ foreach ($url in $urls) {
 | `REDIS_CACHE_DB`, `REDIS_BROKER_DB`, `REDIS_BEAT_DB` | Разные базы Redis для кэша, очереди и расписания |
 | `SIDEBAR_REFRESH_INTERVAL`, `SIDEBAR_CACHE_TIMEOUT` | Интервал пересчёта и срок хранения кэша в секундах |
 | `CENTRIFUGO_WS_URL`, `CENTRIFUGO_API_URL` | Адрес WebSocket для браузера и публикации для worker |
+| `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS` | Разрешённые адреса сайта для подключения браузера через пробел |
 | `CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY`, `CENTRIFUGO_HTTP_API_KEY` | Ключ подписи JWT и ключ серверного API |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Настройки SMTP. В Compose используется MailDev |
 | `DEFAULT_FROM_EMAIL`, `SITE_URL` | Отправитель писем и внешний адрес сайта для ссылок |
