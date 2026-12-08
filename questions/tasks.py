@@ -31,9 +31,11 @@ def publish_new_answer(question_id, answer_id):
 @shared_task(autoretry_for=(SMTPException, OSError), retry_backoff=True, max_retries=3)
 def email_question_author(answer_id):
     answer = Answer.objects.select_related('question__author').filter(pk=answer_id).first()
-    if not answer or not answer.question.author.email:
+    if not answer:
         return
     question = answer.question
+    if answer.author_id == question.author_id or not question.author.email:
+        return
     send_mail(
         'Новый ответ на ваш вопрос в DevHelp',
         f'На ваш вопрос «{question.title}» появился новый ответ.\n\n'
