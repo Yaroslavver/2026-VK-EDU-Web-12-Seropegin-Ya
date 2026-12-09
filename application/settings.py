@@ -145,7 +145,7 @@ CELERY_BEAT_SCHEDULE = {
     'best-members': {'task': 'core.tasks.refresh_best_members', 'schedule': SIDEBAR_REFRESH_INTERVAL},
 }
 
-SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1').rstrip('/')
 CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://127.0.0.1:9000/api/publish')
 CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://127.0.0.1:8001/connection/websocket')
 CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY = os.getenv('CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY', '')
@@ -184,11 +184,11 @@ USE_TZ = True
 
 
 # Статика: исходники лежат в <app>/static/<app>/, collectstatic собирает их в /static
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'static'
 
 # Файлы, загруженные пользователями (аватарки)
-MEDIA_URL = 'media/'
+MEDIA_URL = '/uploads/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

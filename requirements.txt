@@ -5,6 +5,7 @@ Django==5.2.19
 django-debug-toolbar==6.3.0
 django-redis==6.0.0
 Faker==40.63.0
+gunicorn==25.3.0
 packaging==25.0
 Pillow==12.3.0
 psycopg[binary]==3.3.9

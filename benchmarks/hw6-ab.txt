@@ -1,0 +1,229 @@
+DevHelp / HW6 / ApacheBench
+Docker Desktop on Windows, using Docker Compose's internal network. nginx 1.30.8, Gunicorn 25.3.0, ApacheBench from Apache 2.4.71.
+5000 requests and 20 concurrent requests per case. 100 warm-up requests per case.
+All five cases serve byte-identical bodies. Requests are made without compression or keep-alive.
+
+1. Static file directly from nginx
+Command: docker run --rm --network <compose-network> httpd:2.4-alpine ab -q -n 5000 -c 20 http://nginx/sample.html
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking nginx (be patient).....done
+
+
+Server Software:        nginx/1.30.8
+Server Hostname:        nginx
+Server Port:            80
+
+Document Path:          /sample.html
+Document Length:        2351 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.799 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      13395000 bytes
+HTML transferred:       11755000 bytes
+Requests per second:    6261.67 [#/sec] (mean)
+Time per request:       3.194 [ms] (mean)
+Time per request:       0.160 [ms] (mean, across all concurrent requests)
+Transfer rate:          16381.85 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    1   0.3      1       6
+Processing:     0    2   0.4      2       7
+Waiting:        0    1   0.4      1       6
+Total:          2    3   0.6      3       8
+
+Percentage of the requests served within a certain time (ms)
+  50%      3
+  66%      3
+  75%      3
+  80%      4
+  90%      4
+  95%      4
+  98%      5
+  99%      5
+ 100%      8 (longest request)
+
+2. Static file directly from Gunicorn
+Command: docker run --rm --network <compose-network> httpd:2.4-alpine ab -q -n 5000 -c 20 http://wsgi:8081/sample.html
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking wsgi (be patient).....done
+
+
+Server Software:        gunicorn
+Server Hostname:        wsgi
+Server Port:            8081
+
+Document Path:          /sample.html
+Document Length:        2351 bytes
+
+Concurrency Level:      20
+Time taken for tests:   1.208 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12530000 bytes
+HTML transferred:       11755000 bytes
+Requests per second:    4138.87 [#/sec] (mean)
+Time per request:       4.832 [ms] (mean)
+Time per request:       0.242 [ms] (mean, across all concurrent requests)
+Transfer rate:          10128.92 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       2
+Processing:     1    5   1.1      4      15
+Waiting:        1    4   1.1      4      14
+Total:          3    5   1.1      4      15
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      5
+  75%      5
+  80%      5
+  90%      6
+  95%      7
+  98%      8
+  99%     10
+ 100%     15 (longest request)
+
+3. Dynamic document directly from Gunicorn
+Command: docker run --rm --network <compose-network> httpd:2.4-alpine ab -q -n 5000 -c 20 http://wsgi:8081/benchmark/dynamic
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking wsgi (be patient).....done
+
+
+Server Software:        gunicorn
+Server Hostname:        wsgi
+Server Port:            8081
+
+Document Path:          /benchmark/dynamic
+Document Length:        2351 bytes
+
+Concurrency Level:      20
+Time taken for tests:   1.066 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12530000 bytes
+HTML transferred:       11755000 bytes
+Requests per second:    4688.25 [#/sec] (mean)
+Time per request:       4.266 [ms] (mean)
+Time per request:       0.213 [ms] (mean, across all concurrent requests)
+Transfer rate:          11473.39 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.2      0       2
+Processing:     1    4   0.9      4       8
+Waiting:        1    4   0.9      4       8
+Total:          2    4   0.9      4       8
+
+Percentage of the requests served within a certain time (ms)
+  50%      4
+  66%      4
+  75%      4
+  80%      5
+  90%      5
+  95%      6
+  98%      7
+  99%      7
+ 100%      8 (longest request)
+
+4. Dynamic document proxied through nginx without caching
+Command: docker run --rm --network <compose-network> httpd:2.4-alpine ab -q -n 5000 -c 20 http://nginx/benchmark/dynamic
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking nginx (be patient).....done
+
+
+Server Software:        nginx/1.30.8
+Server Hostname:        nginx
+Server Port:            80
+
+Document Path:          /benchmark/dynamic
+Document Length:        2351 bytes
+
+Concurrency Level:      20
+Time taken for tests:   1.297 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12665000 bytes
+HTML transferred:       11755000 bytes
+Requests per second:    3855.09 [#/sec] (mean)
+Time per request:       5.188 [ms] (mean)
+Time per request:       0.259 [ms] (mean, across all concurrent requests)
+Transfer rate:          9536.09 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.2      0       2
+Processing:     1    5   1.0      5      16
+Waiting:        1    5   1.0      5      16
+Total:          3    5   1.0      5      16
+
+Percentage of the requests served within a certain time (ms)
+  50%      5
+  66%      5
+  75%      5
+  80%      6
+  90%      6
+  95%      7
+  98%      7
+  99%      8
+ 100%     16 (longest request)
+
+5. Dynamic document proxied through nginx with warmed proxy cache
+Command: docker run --rm --network <compose-network> httpd:2.4-alpine ab -q -n 5000 -c 20 http://nginx/benchmark/cached
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking nginx (be patient).....done
+
+
+Server Software:        nginx/1.30.8
+Server Hostname:        nginx
+Server Port:            80
+
+Document Path:          /benchmark/cached
+Document Length:        2351 bytes
+
+Concurrency Level:      20
+Time taken for tests:   0.885 seconds
+Complete requests:      5000
+Failed requests:        0
+Total transferred:      12770000 bytes
+HTML transferred:       11755000 bytes
+Requests per second:    5646.94 [#/sec] (mean)
+Time per request:       3.542 [ms] (mean)
+Time per request:       0.177 [ms] (mean, across all concurrent requests)
+Transfer rate:          14084.27 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    1   0.4      1       5
+Processing:     1    2   0.5      2       6
+Waiting:        0    2   0.5      2       5
+Total:          2    3   0.6      3       7
+
+Percentage of the requests served within a certain time (ms)
+  50%      3
+  66%      4
+  75%      4
+  80%      4
+  90%      4
+  95%      5
+  98%      5
+  99%      6
+ 100%      7 (longest request)

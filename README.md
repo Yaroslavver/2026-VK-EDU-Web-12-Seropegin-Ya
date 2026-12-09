@@ -7,6 +7,7 @@ DevHelp — сервис вопросов и ответов для разраб�
 - **ДЗ3** — PostgreSQL, модели и русскоязычная админка. Листинги и страницы вопросов показывают данные из базы.
 - **ДЗ4** — регистрация, вход и выход, настройки профиля, публикация вопросов и ответов, голоса и отметка правильного ответа.
 - **ДЗ5** — Redis и Celery, обновление ответов через Centrifugo, письма и полнотекстовый поиск PostgreSQL.
+- **ДЗ6** — nginx, Gunicorn, отдельный WSGI-пример и нагрузочные замеры ApacheBench.
 
 ## Запуск через Docker Compose
 
@@ -18,7 +19,7 @@ docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py fill_db 20
 ```
 
-Сайт доступен на http://127.0.0.1:8000/, админка на http://127.0.0.1:8000/admin/. Django применяет миграции при запуске контейнера. Команда `docker compose down` останавливает сервисы и сохраняет тома PostgreSQL и Redis.
+Сайт доступен на http://localhost/ и http://127.0.0.1:8000/, админка — на http://localhost/admin/. При запуске контейнер `web` применяет миграции, собирает статику и запускает два воркера Gunicorn. nginx читает собранные файлы и аватары из общих томов. Команда `docker compose down` останавливает сервисы и сохраняет тома.
 
 ## Запуск с локальным PostgreSQL
 
@@ -68,6 +69,59 @@ py -3.12 -m venv venv
 Centrifugo работает на `ws://127.0.0.1:8001/connection/websocket`. Браузер загружает [официальный Centrifuge JS SDK](https://github.com/centrifugal/centrifuge-js) версии 5.8.0 из статики проекта. При переносе задайте `SITE_URL` в `.env.docker`. Основной origin подставляется из этой переменной. Дополнительные origin можно указать через пробел в `CENTRIFUGO_CLIENT_ALLOWED_ORIGINS`, включая схему и порт, без пути и завершающего слэша. Если изменился адрес WebSocket, обновите также `CENTRIFUGO_WS_URL`.
 
 Для запуска Django вне Compose нужны доступные Redis, Centrifugo и SMTP. Адреса и ключи указываются в `.env.local`. Celery worker и Beat можно оставить в Compose либо запускать в Linux или WSL командами `celery -A application worker` и `celery -A application beat`.
+
+## Проверка ДЗ6
+
+Откройте http://localhost/sample.html для проверки статики nginx. Динамические страницы, например http://localhost/login/, nginx передаёт Gunicorn с Django. Аватары отдаются через `/uploads/`.
+
+Отдельное WSGI-приложение на http://localhost:8081/ показывает GET и POST как списки пар. Порядок, повторяющиеся имена и пустые значения сохраняются.
+
+```powershell
+curl.exe -sS "http://localhost:8081/?tag=nginx&tag=wsgi&empty="
+curl.exe -sS -d "text=hello&text=world" "http://localhost:8081/?source=browser"
+curl.exe -sS -D - -o NUL -H "Accept-Encoding: gzip" http://localhost/sample.html
+```
+
+Для статического файла в заголовках ответа должны быть `Cache-Control` и `Content-Encoding: gzip`. Для проверки прокси-кэша отправьте два запроса на один URL с новым параметром. nginx вернёт сначала `X-Cache-Status: MISS`, затем `HIT`. Кэширование настроено только для маршрута `/benchmark/cached`. Запрос с cookie или `Authorization` обходит кэш.
+
+```powershell
+$cacheUrl = "http://localhost/benchmark/cached?probe=$([guid]::NewGuid().ToString('N'))"
+curl.exe -sS -D - -o NUL $cacheUrl
+curl.exe -sS -D - -o NUL $cacheUrl
+```
+
+### Нагрузочные замеры
+
+Для всех пяти замеров используется один документ. В динамическом варианте WSGI читает шаблон и подставляет заголовок во время запроса. Замеры выполнены во внутренней сети Docker Compose на Docker Desktop для Windows с nginx 1.30.8 и Gunicorn 25.3.0. В каждом замере было 5 000 запросов с параллельностью 20. Перед замером каждого маршрута выполнялись 100 прогревочных запросов.
+
+| Сценарий | Запросов/с |
+|---|---:|
+| Статика напрямую через nginx | 6 261,67 |
+| Статика напрямую через Gunicorn | 4 138,87 |
+| Динамический документ напрямую через Gunicorn | 4 688,25 |
+| Динамический документ через nginx без кэша | 3 855,09 |
+| Динамический документ через nginx с прогретым прокси-кэшем | 5 646,94 |
+
+Во всех пяти замерах размер ответа составил 2 351 байт и ошибок было 0. Статика через nginx обслуживала в **1,34 раза** больше запросов в секунду, чем динамический WSGI-ответ напрямую, и в **1,51 раза** больше, чем тот же статический файл через Gunicorn. Прокси-кэш увеличил пропускную способность в **1,46 раза** по сравнению с проксированием того же динамического ответа без кэша.
+
+[Полный вывод ApacheBench](benchmarks/hw6-ab.txt).
+
+Чтобы повторить замеры после запуска Compose:
+
+```powershell
+$network = docker inspect --format '{{range $name, $details := .NetworkSettings.Networks}}{{$name}}{{end}}' (docker compose ps -q nginx)
+$urls = @(
+  'http://nginx/sample.html',
+  'http://wsgi:8081/sample.html',
+  'http://wsgi:8081/benchmark/dynamic',
+  'http://nginx/benchmark/dynamic',
+  'http://nginx/benchmark/cached'
+)
+foreach ($url in $urls) {
+    docker run --rm --network $network httpd:2.4-alpine ab -q -n 100 -c 10 $url | Out-Null
+    docker run --rm --network $network httpd:2.4-alpine ab -q -n 5000 -c 20 $url
+}
+```
 
 ## Переменные окружения
 
