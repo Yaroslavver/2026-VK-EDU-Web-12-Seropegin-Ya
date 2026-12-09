@@ -1,6 +1,6 @@
-/* DevHelp — стили вопросов и ответов (карточки, лайки, «правильный ответ») */
+/* тут стили вопросов и ответов (карточки, лайки, правильный ответ) */
 
-/* ---------- карточки ---------- */
+/* карточки */
 .card-side {
   display: flex;
   flex-direction: column;
@@ -14,7 +14,7 @@
 .question-title:hover { text-decoration: underline; }
 .question-title, .question-full h1 { overflow-wrap: anywhere; }
 
-.text-clamp-2 {                       /* краткое описание — максимум 2 строки */
+.text-clamp-2 {                       /* краткое описание, макс 2 строки */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -25,11 +25,18 @@
 .answer-card p,
 .question-full p { overflow-wrap: anywhere; }
 
-.tag-badge { font-weight: 500; text-decoration: none; color: var(--bs-primary-text-emphasis) !important;
-  background-color: var(--bs-primary-bg-subtle) !important; border-color: var(--bs-primary-border-subtle) !important; }
-.tag-badge:hover { background-color: #ffe8cc !important; }
+.tag-badge {
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--bs-primary-text-emphasis) !important;
+  background-color: var(--bs-primary-bg-subtle) !important;
+  border-color: var(--bs-primary-border-subtle) !important;
+}
+.tag-badge:hover {
+  background-color: #ffe8cc !important;
+}
 
-/* ---------- виджет лайков: 3 состояния (up / down / none) ---------- */
+/* виджет лайков (up / down / none) */
 .vote {
   display: flex;
   flex-direction: column;
@@ -37,10 +44,11 @@
   border: 1px solid var(--bs-border-color);
   border-radius: .5rem;
   overflow: hidden;
-  width: 44px;
+  width: 46px;
 }
 .vote-btn {
   width: 100%;
+  min-height: 44px;
   padding: .1rem 0;
   border: 0;
   border-radius: 0;
@@ -49,15 +57,27 @@
   color: var(--bs-secondary-color);
   background: var(--bs-tertiary-bg);
 }
-.vote-btn:hover { color: var(--bs-body-color); background: var(--bs-secondary-bg); }
-.vote-count { font-weight: 700; padding: .1rem 0; }
+.vote-btn:hover {
+  color: var(--bs-body-color);
+  background: var(--bs-secondary-bg);
+}
+.vote-count {
+  font-weight: 700;
+  padding: .1rem 0;
+}
 
-.vote-up.active   { background: var(--bs-success); color: #fff; }
-.vote-down.active { background: var(--bs-danger);  color: #fff; }
+.vote-up.active {
+  background: var(--bs-success);
+  color: #fff;
+}
+.vote-down.active {
+  background: var(--bs-danger); 
+  color: #fff;
+}
 .vote[data-state="up"]   .vote-count { color: var(--bs-success); }
 .vote[data-state="down"] .vote-count { color: var(--bs-danger); }
 
-/* ---------- виджет «правильный ответ»: 2 состояния ---------- */
+/* виджет "правильный ответ": 2 состояния */
 .answer-card { transition: border-color .15s; }
 .answer-correct {
   border-color: var(--bs-success);

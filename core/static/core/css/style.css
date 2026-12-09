@@ -1,6 +1,6 @@
-/* DevHelp — собственные стили поверх Bootstrap */
+/* собственные стили поверх Bootstrap */
 
-/* ---------- палитра: оранжевый акцент ---------- */
+/* палитра: оранжевый акцент */
 :root, [data-bs-theme="light"] {
   --dh-orange: #f76707;
   --dh-orange-dark: #d9480f;
@@ -19,7 +19,10 @@
   --bs-focus-ring-color: rgba(232, 89, 12, .25);
 }
 
-.btn { background-image: none !important; text-shadow: none !important; }
+.btn {
+  background-image: none !important;
+  text-shadow: none !important;
+}
 .btn-primary {
   --bs-btn-bg: var(--bs-primary);
   --bs-btn-border-color: var(--bs-primary);
@@ -41,17 +44,25 @@
   border-color: #ffa94d;
   box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
 }
-.form-check-input:checked { background-color: var(--bs-success); border-color: var(--bs-success); }
+.form-check-input:checked {
+  background-color: var(--bs-success);
+  border-color: var(--bs-success);
+}
 
-/* ---------- шапка и футер ---------- */
+/* шапка и футер */
 .site-header {
   background: var(--dh-ink);
   border-bottom: 3px solid var(--dh-orange);
 }
-.site-header .form-control { background-color: #2d333b; border-color: #444c56; color: #e6edf3; }
+.site-header .form-control {
+  background-color: #2d333b;
+  border-color: #444c56;
+  color: #e6edf3;
+}
 .site-header .form-control::placeholder { color: #9aa4ae; }
 .site-header .userblock { color: #e6edf3; }
 .site-header .userblock a { color: #ffa94d; }
+.site-header .userblock .header-logout { color: #ffa94d; font-size: .875em; }
 .site-header .userblock a:hover { color: #ffc078; }
 
 .logo-mark {
@@ -73,7 +84,10 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4 { color: var(--dh-ink); }
 
 .card { border-color: #ece6df; }
 .question-card { transition: box-shadow .15s, border-color .15s; }
-.question-card:hover { border-color: #ffd8a8; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.question-card:hover {
+  border-color: #ffd8a8;
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
 
 .logo {
   font-size: 1.6rem;
@@ -84,29 +98,41 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4 { color: var(--dh-ink); }
 
 .search-form { max-width: 420px; }
 
-/* ---------- аватарки ---------- */
+/* аватарки */
 .avatar     { width: 64px;  height: 64px;  object-fit: cover; }
 .avatar-lg  { width: 96px;  height: 96px; }
 .avatar-xl  { width: 120px; height: 120px; object-fit: cover; }
 
 .min-w-0 { min-width: 0; }           /* чтобы длинный текст не распирал flex-элемент */
 
-/* ---------- сайдбар ---------- */
-.tag-cloud { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; }
-.tag-cloud a { text-decoration: none; color: var(--bs-body-color); }
-.tag-cloud .tag-hot { color: var(--bs-primary); font-weight: 600; }
+/* сайдбар */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  align-items: baseline;
+}
+.tag-cloud a {
+  text-decoration: none;
+  color: var(--bs-body-color);
+}
+.tag-cloud .tag-hot {
+  color: var(--bs-primary);
+  font-weight: 600;
+}
 .tag-cloud a:hover { text-decoration: underline; }
 .tag-s { font-size: .9rem; }
 .tag-m { font-size: 1.05rem; }
 .tag-l { font-size: 1.3rem; }
 .best-members li { margin-bottom: .4rem; }
 
-/* ---------- формы ---------- */
+/* формы */
 .form-narrow { max-width: 640px; }
+.form-control[aria-invalid="true"] { border-color: var(--bs-form-invalid-border-color); }
 .form-small  { max-width: 480px; }
 .avatar-upload { min-width: 200px; }
 
-/* ---------- адаптив ---------- */
+/* адаптив */
 @media (max-width: 991.98px) {
   .search-form { max-width: none; }
   .userblock { padding: .5rem 0; }
