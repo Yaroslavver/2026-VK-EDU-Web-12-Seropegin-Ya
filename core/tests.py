@@ -1,13 +1,20 @@
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 from PIL import Image
 
+from questions.models import Answer, AnswerLike, Question, Tag, VoteValue
+
 from .models import Profile
+from .sidebar import BEST_MEMBERS_KEY, POPULAR_TAGS_KEY, get_sidebar
+from .tasks import refresh_best_members, refresh_popular_tags
 
 User = get_user_model()
 PASSWORD = 'Oven-Horizon-Petal-975'
@@ -103,3 +110,29 @@ class AccountTests(TestCase):
                 self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, 'member@example.org')
+
+
+class SidebarCacheTests(TestCase):
+    def test_tasks_and_fallback_cache_recent_tags_and_best_members(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        users = User.objects.bulk_create([User(username='owner'), User(username='responder')])
+        now = timezone.now()
+        current = Question.objects.create(title='Новый вопрос', text='Текст', author=users[0], created=now)
+        old = Question.objects.create(
+            title='Старый вопрос', text='Текст', author=users[0], created=now - timedelta(days=100),
+        )
+        current.tags.add(Tag.objects.create(name='python'))
+        old.tags.add(Tag.objects.create(name='old-tag'))
+        answer = Answer.objects.create(question=current, author=users[1], text='Ответ')
+        AnswerLike.objects.create(answer=answer, user=users[0], value=VoteValue.UP)
+        expected = {'popular_tags': ['python'], 'best_members': ['responder', 'owner']}
+
+        self.assertEqual(get_sidebar(), expected)
+        with self.assertNumQueries(0):
+            self.assertEqual(get_sidebar(), expected)
+        cache.clear()
+        refresh_popular_tags()
+        refresh_best_members()
+        self.assertEqual(cache.get(POPULAR_TAGS_KEY), expected['popular_tags'])
+        self.assertEqual(cache.get(BEST_MEMBERS_KEY), expected['best_members'])

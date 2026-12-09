@@ -1,0 +1,13 @@
+<h2 class="h5 mb-3" data-answer-count>Ответы ({{ page.paginator.count }})</h2>
+{% if live_answers %}
+  <h3 class="h6 mb-3">Новые ответы</h3>
+  {% for answer in live_answers %}
+    {% include "questions/includes/answer_card.html" %}
+  {% endfor %}
+{% endif %}
+{% for answer in page.object_list %}
+  {% include "questions/includes/answer_card.html" %}
+{% empty %}
+  <p class="text-body-secondary" data-no-answers>Ответов пока нет.</p>
+{% endfor %}
+{% include "core/includes/pagination.html" with anchor="#answers" %}

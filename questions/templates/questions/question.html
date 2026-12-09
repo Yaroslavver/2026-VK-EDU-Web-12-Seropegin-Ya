@@ -1,4 +1,5 @@
 {% extends "questions/layout.html" %}
+{% load static %}
 {% block title %}{{ question.title }}{% endblock %}
 
 {% block content %}
@@ -23,13 +24,16 @@
   </div>
 </article>
 <hr>
-<h2 class="h5 mb-3" id="answers">Answers ({{ page.paginator.count }})</h2>
-{% for answer in page.object_list %}
-  {% include "questions/includes/answer_card.html" %}
-{% empty %}
-  <p class="text-body-secondary">Ответов пока нет.</p>
-{% endfor %}
-{% include "core/includes/pagination.html" with anchor="#answers" %}
+<section id="answers" data-page="{{ page.number }}" data-channel="{{ answer_channel }}"
+         data-ws-url="{{ websocket_url }}" data-token-url="{% url 'questions:connection_token' %}"
+         data-answers-url="{% url 'questions:answer_fragment' question.pk %}">
+  <div class="alert alert-info" data-new-answer-alert role="status" hidden>
+    Появился новый ответ. <a href="{{ question.get_absolute_url }}#answers" class="alert-link">Открыть список ответов</a>
+  </div>
+  <div data-answer-list>
+    {% include "questions/includes/answer_list.html" %}
+  </div>
+</section>
 <hr>
 {% if user.is_authenticated %}
   <form id="answer-form" class="answer-form" action="{{ request.get_full_path }}#answer-form" method="post" novalidate>
@@ -40,4 +44,12 @@
 {% else %}
   <p><a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode:"" }}">Войдите</a>, чтобы ответить.</p>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% if websocket_url %}
+    <script src="{% static 'questions/vendor/centrifuge-5.8.0.js' %}" defer></script>
+    <script src="{% static 'questions/js/live-answers.js' %}" defer></script>
+  {% endif %}
 {% endblock %}

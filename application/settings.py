@@ -4,6 +4,8 @@ import sys
 from ipaddress import IPv4Address
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -59,7 +61,8 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'application.urls'
 
-DEBUG_TOOLBAR_ENABLED = DEBUG and sys.argv[1:2] != ['test']
+TESTING = sys.argv[1:2] == ['test']
+DEBUG_TOOLBAR_ENABLED = DEBUG and not TESTING
 
 if DEBUG_TOOLBAR_ENABLED:
     INSTALLED_APPS += ['debug_toolbar']
@@ -98,13 +101,64 @@ DATABASES = {
     }
 }
 
+REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
+REDIS_PORT = int(os.getenv('REDIS_PORT', '6379'))
+REDIS_CACHE_DB = int(os.getenv('REDIS_CACHE_DB', '0'))
+REDIS_BROKER_DB = int(os.getenv('REDIS_BROKER_DB', '1'))
+REDIS_BEAT_DB = int(os.getenv('REDIS_BEAT_DB', '2'))
+if len({REDIS_CACHE_DB, REDIS_BROKER_DB, REDIS_BEAT_DB}) != 3:
+    raise ImproperlyConfigured('Redis cache, broker and Beat must use different databases.')
+REDIS_ENDPOINT = f'redis://{REDIS_HOST}:{REDIS_PORT}'
+
 CACHES = {
-    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
-    'sidebar': {
-        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-        'LOCATION': 'core_sidebar_cache',
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'{REDIS_ENDPOINT}/{REDIS_CACHE_DB}',
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'IGNORE_EXCEPTIONS': True,
+            'SOCKET_CONNECT_TIMEOUT': 2,
+            'SOCKET_TIMEOUT': 2,
+        },
+        'TIMEOUT': int(os.getenv('SIDEBAR_CACHE_TIMEOUT', '600')),
     },
 }
+if TESTING:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+CELERY_BROKER_URL = f'{REDIS_ENDPOINT}/{REDIS_BROKER_DB}'
+CELERY_RESULT_BACKEND = f'{REDIS_ENDPOINT}/{REDIS_BEAT_DB}'
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_REDBEAT_REDIS_URL = f'{REDIS_ENDPOINT}/{REDIS_BEAT_DB}'
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    'socket_connect_timeout': 2,
+    'socket_timeout': 2,
+    'retry_on_timeout': False,
+    'max_retries': 2,
+}
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_PUBLISH_RETRY_POLICY = {'max_retries': 2, 'interval_start': 0, 'interval_step': 0.2}
+SIDEBAR_REFRESH_INTERVAL = int(os.getenv('SIDEBAR_REFRESH_INTERVAL', '300'))
+CELERY_BEAT_SCHEDULE = {
+    'popular-tags': {'task': 'core.tasks.refresh_popular_tags', 'schedule': SIDEBAR_REFRESH_INTERVAL},
+    'best-members': {'task': 'core.tasks.refresh_best_members', 'schedule': SIDEBAR_REFRESH_INTERVAL},
+}
+
+SITE_URL = os.getenv('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+CENTRIFUGO_API_URL = os.getenv('CENTRIFUGO_API_URL', 'http://127.0.0.1:9000/api/publish')
+CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://127.0.0.1:8001/connection/websocket')
+CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY = os.getenv('CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY', '')
+CENTRIFUGO_HTTP_API_KEY = os.getenv('CENTRIFUGO_HTTP_API_KEY', '')
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.getenv('EMAIL_HOST', '127.0.0.1')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '1025'))
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS')
+EMAIL_TIMEOUT = 5
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'DevHelp <notifications@devhelp.example>')
 
 
 AUTH_PASSWORD_VALIDATORS = [

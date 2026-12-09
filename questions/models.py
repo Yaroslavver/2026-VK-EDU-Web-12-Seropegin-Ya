@@ -1,4 +1,8 @@
+import re
+
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Count, F, FilteredRelation, Max, OuterRef, Q, Subquery, Sum
@@ -7,13 +11,21 @@ from django.urls import reverse
 from django.utils import timezone
 
 ANSWERS_PER_PAGE = 30
+SEARCH_CONFIG = 'russian'
+
+
+def search_document():
+    return (
+        SearchVector('title', config=SEARCH_CONFIG, weight='A')
+        + SearchVector('text', config=SEARCH_CONFIG, weight='B')
+    )
 
 
 class TagQuerySet(models.QuerySet):
-    def popular(self):
+    def popular(self, since):
         return (
-            self.annotate(usage=Count('questions'))
-            .filter(usage__gt=0)
+            self.filter(questions__created__gte=since)
+            .annotate(usage=Count('questions'))
             .order_by('-usage', 'name')
         )
 
@@ -45,6 +57,19 @@ class RatedQuerySet(models.QuerySet):
 
 
 class QuestionQuerySet(RatedQuerySet):
+    def search(self, text):
+        terms = re.findall(r'[^\W_]+', text)
+        if len(text) < 2 or not terms:
+            return self.none()
+        # Только буквы и цифры попадают в синтаксис tsquery.
+        query = SearchQuery(' & '.join(f'{term}:*' for term in terms), config=SEARCH_CONFIG, search_type='raw')
+        document = search_document()
+        return (
+            self.alias(document=document).filter(document=query)
+            .annotate(rank=SearchRank(document, query))
+            .order_by('-rank', '-created', '-pk')
+        )
+
     def with_rating(self):
         return self.annotate(rating=related_total(QuestionLike.objects, 'question', Sum('value')))
 
@@ -116,7 +141,10 @@ class Question(models.Model):
     class Meta:
         verbose_name = 'вопрос'
         verbose_name_plural = 'вопросы'
-        indexes = [models.Index(fields=['-created', '-id'], name='question_created_idx')]
+        indexes = [
+            models.Index(fields=['-created', '-id'], name='question_created_idx'),
+            GinIndex(search_document(), name='question_search_gin'),
+        ]
 
     def __str__(self):
         return self.title

@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from core.forms import BootstrapFields
 
 from .models import Answer, Question, Tag, VoteValue
+from .tasks import email_question_author, publish_new_answer
 
 
 class QuestionForm(BootstrapFields, forms.ModelForm):
@@ -54,6 +55,13 @@ class AnswerForm(BootstrapFields, forms.ModelForm):
         self.instance.question = question
         if author.is_authenticated:
             self.instance.author = author
+
+    def save(self, commit=True):
+        answer = super().save(commit=commit)
+        if commit:
+            transaction.on_commit(lambda: publish_new_answer.delay(answer.question_id, answer.pk), robust=True)
+            transaction.on_commit(lambda: email_question_author.delay(answer.pk), robust=True)
+        return answer
 
 
 class VoteForm(forms.Form):

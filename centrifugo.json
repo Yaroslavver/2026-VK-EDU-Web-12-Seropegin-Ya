@@ -1,0 +1,17 @@
+{
+  "http_server": {
+    "internal_port": "9000"
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "answers",
+        "allow_subscribe_for_client": true,
+        "allow_subscribe_for_anonymous": true,
+        "history_size": 30,
+        "history_ttl": "5m",
+        "force_recovery": true
+      }
+    ]
+  }
+}
